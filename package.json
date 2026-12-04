@@ -1,0 +1,8 @@
+{
+  "name": "campus-cafe-explorer-frontend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "serve": "py -m http.server 4173"
+  }
+}
