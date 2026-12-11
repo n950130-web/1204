@@ -1,4 +1,5 @@
 import { DEMO_CAFES, DEMO_REVIEWS } from "./mock-data.js";
+import { isFirebaseConfigured, restoreFirebaseSession, signInWithGoogle, signOutFirebase } from "./firebase-auth.js";
 
 const KEYS = {
   users: "campus-cafe.users.v1", cafes: "campus-cafe.cafes.v2", reviews: "campus-cafe.reviews.v2",
@@ -34,11 +35,25 @@ export const store = {
   resetDemo() { [...Object.values(KEYS), ...LEGACY_CAFE_KEYS].forEach((key) => localStorage.removeItem(key)); },
 };
 
+// Firebase Auth persists the Google session; mirror the user for existing page services.
+if (isFirebaseConfigured) {
+  const firebaseUser = await restoreFirebaseSession();
+  if (firebaseUser) store.setSession({ uid: firebaseUser.uid, nickname: firebaseUser.displayName || firebaseUser.email || "Google 使用者", email: firebaseUser.email || "", photoURL: firebaseUser.photoURL || "", role: "user" });
+  else store.clearSession();
+} else store.clearSession();
+
 export const adminUid = "demo-admin";
 export function isAdmin(user = store.getSession()) { return !!user && user.uid === adminUid && user.role === "admin"; }
 
 export const authService = {
   async signIn(role, nickname = "") {
+    if (isFirebaseConfigured) {
+      if (role !== "user") throw new Error("管理者登入需由 Firebase 專案管理者另行授權，目前僅開放 Google 使用者登入。");
+      const firebaseUser = await signInWithGoogle();
+      const user = { uid: firebaseUser.uid, nickname: firebaseUser.displayName || firebaseUser.email || "Google 使用者", email: firebaseUser.email || "", photoURL: firebaseUser.photoURL || "", role: "user" };
+      store.setSession(user);
+      return user;
+    }
     const uid = role === "admin" ? adminUid : "demo-student";
     const users = store.getUsers();
     const existing = users[uid];
@@ -49,7 +64,7 @@ export const authService = {
     store.setSession(user);
     return user;
   },
-  signOut() { store.clearSession(); },
+  async signOut() { await signOutFirebase(); store.clearSession(); },
 };
 
 export const cafeService = {

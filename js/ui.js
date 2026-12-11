@@ -24,10 +24,10 @@ export function shell(user, active = "explore") {
       <div class="account-menu"><span class="avatar">${esc(user.nickname.slice(0, 1))}</span><span class="account-name">${esc(user.nickname)}</span><button class="text-button" data-action="signout">登出</button></div>
       <a class="mobile-fav ${active === "favorites" ? "is-active" : ""}" href="favorites.html" aria-label="我的收藏">♡</a>
     </header>
-    <div class="demo-ribbon"><span class="pulse-dot"></span>前端示範・模擬登入與評論<span class="ribbon-separator">／</span>店家附公開資料來源</div>`;
+    <div class="demo-ribbon"><span class="pulse-dot"></span>Firebase Google 登入<span class="ribbon-separator">／</span>評論與收藏存於此瀏覽器</div>`;
   document.querySelector("#app").insertAdjacentHTML("afterbegin", fullNav);
-  document.body.addEventListener("click", (event) => {
-    if (event.target.closest('[data-action="signout"]')) { authService.signOut(); location.assign("login.html"); }
+  document.body.addEventListener("click", async (event) => {
+    if (event.target.closest('[data-action="signout"]')) { await authService.signOut(); location.assign("login.html"); }
   });
 }
 export function cafeCard(cafe, { compact = false } = {}) {
@@ -37,27 +37,18 @@ export function cafeCard(cafe, { compact = false } = {}) {
   const distance = cafe.distance == null ? "距離以 Google Maps 為準" : `${cafe.distance.toFixed(1)} km`;
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${cafe.name} ${cafe.address}`)}`;
   return `<article class="cafe-card ${compact ? "is-compact" : ""}" data-cafe-card="${esc(cafe.id)}">
-    <a class="card-main" href="detail.html?id=${encodeURIComponent(cafe.id)}">
+    <a class="card-main" href="${esc(mapsUrl)}" target="_blank" rel="noopener noreferrer" aria-label="在 Google Maps 查看 ${esc(cafe.name)}">
       <div class="cafe-monogram" aria-hidden="true">${esc(cafe.name.slice(0, 1))}</div>
       <div class="card-copy"><div class="card-title-row"><h3>${esc(cafe.name)}</h3>${cafe.status === "inactive" ? `<span class="status-pill status-inactive">已停業</span>` : ""}</div>
         <p class="card-area">${esc(cafe.area)} <span>・</span> ${esc(distance)}</p>
         <div class="card-tags"><span>${esc(price)}</span><span>${esc(outletLabel(cafe.outlets))}</span></div>
-        <div class="card-rating">${rating}</div><span class="card-map-link" data-card-map>在 Google Maps 查看 ↗</span>
+        <div class="card-rating">${rating}</div><span class="card-map-link">在 Google Maps 查看 ↗</span>
       </div>
-    </a><button class="icon-button favorite-toggle ${favorite ? "is-favorite" : ""}" data-favorite="${esc(cafe.id)}" aria-label="${favorite ? "取消收藏" : "加入收藏"}" aria-pressed="${favorite}">${favorite ? "♥" : "♡"}</button>
+    </a><a class="card-detail-link" href="detail.html?id=${encodeURIComponent(cafe.id)}">店家詳細資料</a><button class="icon-button favorite-toggle ${favorite ? "is-favorite" : ""}" data-favorite="${esc(cafe.id)}" aria-label="${favorite ? "取消收藏" : "加入收藏"}" aria-pressed="${favorite}">${favorite ? "♥" : "♡"}</button>
   </article>`;
 }
 export function bindFavoriteButtons(root = document) {
   root.addEventListener("click", (event) => {
-    if (event.target.closest("[data-card-map]")) {
-      const card = event.target.closest("[data-cafe-card]");
-      const cafe = card && store.getCafes().find((item) => item.id === card.dataset.cafeCard);
-      if (cafe) {
-        event.preventDefault();
-        window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${cafe.name} ${cafe.address}`)}`, "_blank", "noopener,noreferrer");
-      }
-      return;
-    }
     const button = event.target.closest("[data-favorite]"); if (!button) return;
     const active = favoriteService.toggle(store.getSession().uid, button.dataset.favorite);
     button.classList.toggle("is-favorite", active); button.setAttribute("aria-pressed", String(active)); button.setAttribute("aria-label", active ? "取消收藏" : "加入收藏"); button.textContent = active ? "♥" : "♡";
@@ -71,7 +62,7 @@ export function emptyState(title, body, href = "index.html", label = "探索咖�
 export function footer() { return `<footer class="site-footer"><span>留白咖啡地圖</span><span>定位依使用者操作啟用・繁體中文・Asia/Taipei</span><button class="text-button" data-action="privacy">隱私與使用說明</button></footer>`; }
 export function showInfoModal() {
   const modal = document.querySelector("#info-modal"); if (modal) { modal.showModal(); return; }
-  document.body.insertAdjacentHTML("beforeend", `<dialog class="app-dialog" id="info-modal"><div class="dialog-heading"><div><span class="eyebrow">ABOUT THIS DEMO</span><h2>隱私與使用說明</h2></div><button class="icon-button" data-close-dialog aria-label="關閉">×</button></div><div class="dialog-copy"><p>按下「定位並查看地圖」後，瀏覽器會請求定位權限；同意後座標會用於 Google Maps 搜尋，本機不會儲存座標。</p><p>目前為前端示範版本。登入、收藏、評論與管理操作儲存在本機瀏覽器，不會送往 Firebase 或外部 AI 服務。</p><p>商家名稱與地址附公開資料來源；價格、營業、設施與評價等欄位尚未完整查證，請以 Google Maps 或店家公告為準。</p><p>如需資料刪除，登出後可在登入頁選擇「重設本機示範資料」。</p></div><button class="button button-primary dialog-done" data-close-dialog>我知道了</button></dialog>`);
+  document.body.insertAdjacentHTML("beforeend", `<dialog class="app-dialog" id="info-modal"><div class="dialog-heading"><div><span class="eyebrow">ABOUT THIS SITE</span><h2>隱私與使用說明</h2></div><button class="icon-button" data-close-dialog aria-label="關閉">×</button></div><div class="dialog-copy"><p>按下「定位並查看地圖」後，瀏覽器會請求定位權限；同意後座標會用於 Google Maps 搜尋，本機不會儲存座標。</p><p>Google 帳戶由 Firebase Authentication 驗證；店家搜尋會連至 Google Maps。收藏、評論與管理操作目前儲存在本機瀏覽器。</p><p>商家名稱與地址附公開資料來源；價格、營業、設施與評價等欄位尚未完整查證，請以 Google Maps 或店家公告為準。</p></div><button class="button button-primary dialog-done" data-close-dialog>我知道了</button></dialog>`);
   document.querySelector("#info-modal").showModal();
 }
 document.addEventListener("click", (event) => { if (event.target.closest('[data-action="privacy"]')) showInfoModal(); if (event.target.closest("[data-close-dialog]")) event.target.closest("dialog")?.close(); });

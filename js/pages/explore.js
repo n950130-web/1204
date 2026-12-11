@@ -37,11 +37,21 @@ function render() {
   if (queryState.sort === "rating") cafes = [...cafes].sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1));
   if (queryState.sort === "price") cafes = [...cafes].sort((a, b) => (a.minSpend ?? Infinity) - (b.minSpend ?? Infinity));
   document.querySelector("#result-count").textContent = `${cafes.length} 間`;
-  listNode.innerHTML = cafes.length ? cafes.map((cafe) => cafeCard(cafe)).join("") : emptyState("沒有符合的店家", "調整篩選條件，再看看附近的選擇。", "index.html", "重設搜尋");
-  document.querySelector("#results-status").innerHTML = `<span class="pulse-dot"></span><span>${queryState.origin ? "Google 地圖已移至目前位置；距離以地圖為準。" : "中央大學周邊・店家資訊附公開來源連結。"}</span>`;
+  listNode.innerHTML = cafes.length ? cafes.map((cafe) => cafeCard(cafe)).join("") : queryState.query.trim()
+    ? `<div class="empty-state"><span class="empty-icon" aria-hidden="true">⌕</span><h2>Google 地圖搜尋結果</h2><p>本清單沒有符合的校園店家。Google 地圖會搜尋「${queryState.query.replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}」並顯示實際地點。</p><a class="button button-primary" href="${mapLink.href}" target="_blank" rel="noopener noreferrer">在 Google 地圖查看結果 ↗</a></div>`
+    : emptyState("沒有符合的店家", "調整篩選條件，再看看附近的選擇。", "index.html", "重設搜尋");
+  document.querySelector("#results-status").innerHTML = `<span class="pulse-dot"></span><span>${queryState.query.trim() ? "關鍵字已同步至 Google 地圖；地圖顯示 Google 搜尋的實際地點。" : queryState.origin ? "Google 地圖已移至目前位置；距離以地圖為準。" : "中央大學周邊・店家資訊附公開來源連結。"}</span>`;
 }
 bindFavoriteButtons();
 document.querySelector("#search-form").addEventListener("submit", (event) => { event.preventDefault(); queryState.query = document.querySelector("#keyword").value; updateMap(); render(); });
+let searchTimer;
+document.querySelector("#keyword").addEventListener("input", (event) => {
+  queryState.query = event.target.value;
+  mapLink.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsQuery())}`;
+  render();
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(updateMap, 450);
+});
 document.querySelector("#outlet-filter").addEventListener("change", (event) => { queryState.outlet = event.target.value; render(); });
 document.querySelector("#price-filter").addEventListener("change", (event) => { queryState.maxSpend = event.target.value; render(); });
 document.querySelector("#transit-filter").addEventListener("change", (event) => { queryState.transit = event.target.checked; render(); });
