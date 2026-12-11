@@ -73,6 +73,8 @@ export const cafeService = {
     const normalized = query.trim().toLocaleLowerCase("zh-Hant");
     return cafes.map((cafe) => ({ ...cafe, distance: origin ? distanceKm(origin, cafe) : cafe.distance ?? null })).filter((cafe) => {
       if (!includeInactive && cafe.status !== "active") return false;
+      // Do not present records with unknown coordinates as nearby results.
+      if (origin && cafe.distance == null) return false;
       if (center && cafe.distance != null && cafe.distance > center) return false;
       if (normalized && !`${cafe.name} ${cafe.area} ${cafe.address}`.toLocaleLowerCase("zh-Hant").includes(normalized)) return false;
       if (outlet !== "all" && cafe.outlets !== outlet) return false;

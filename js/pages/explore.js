@@ -32,6 +32,12 @@ function updateMap() {
   mapFrame.title = queryState.origin ? "目前位置周邊 Google 地圖" : "中央大學周邊 Google 地圖";
   document.querySelector("#map-radius").textContent = queryState.origin ? "目前位置周邊" : "中央大學周邊";
 }
+function filteredEmptyState() {
+  const message = queryState.origin
+    ? "本站店家沒有可用座標，無法確認哪些店家在目前位置附近；請在 Google Maps 查看實際地點。"
+    : "目前示範店家的插座、低消或交通資料尚未查證，套用條件後可能沒有符合項目；清除條件或改用 Google Maps 搜尋。";
+  return `<div class="empty-state"><span class="empty-icon" aria-hidden="true">⌕</span><h2>沒有符合的店家</h2><p>${message}</p><a class="button button-primary" href="${mapLink.href}" target="_blank" rel="noopener noreferrer">在 Google 地圖查看結果 ↗</a></div>`;
+}
 function render() {
   let cafes = cafeService.list({ center: queryState.center, origin: queryState.origin, query: queryState.query, outlet: queryState.outlet, maxSpend: queryState.maxSpend, transit: queryState.transit });
   if (queryState.sort === "rating") cafes = [...cafes].sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1));
@@ -39,7 +45,7 @@ function render() {
   document.querySelector("#result-count").textContent = `${cafes.length} 間`;
   listNode.innerHTML = cafes.length ? cafes.map((cafe) => cafeCard(cafe)).join("") : queryState.query.trim()
     ? `<div class="empty-state"><span class="empty-icon" aria-hidden="true">⌕</span><h2>Google 地圖搜尋結果</h2><p>本清單沒有符合的校園店家。Google 地圖會搜尋「${queryState.query.replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}」並顯示實際地點。</p><a class="button button-primary" href="${mapLink.href}" target="_blank" rel="noopener noreferrer">在 Google 地圖查看結果 ↗</a></div>`
-    : emptyState("沒有符合的店家", "調整篩選條件，再看看附近的選擇。", "index.html", "重設搜尋");
+    : filteredEmptyState();
   document.querySelector("#results-status").innerHTML = `<span class="pulse-dot"></span><span>${queryState.query.trim() ? "關鍵字已同步至 Google 地圖；地圖顯示 Google 搜尋的實際地點。" : queryState.origin ? "Google 地圖已移至目前位置；距離以地圖為準。" : "中央大學周邊・店家資訊附公開來源連結。"}</span>`;
 }
 bindFavoriteButtons();
